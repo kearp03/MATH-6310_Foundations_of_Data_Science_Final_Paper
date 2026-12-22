@@ -1,0 +1,542 @@
+\documentclass{amsart}
+\usepackage{graphicx} 
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{float}% Required for inserting images
+\usepackage{epsfig}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{nicematrix}
+\usepackage[boxed, vlined]{algorithm2e}
+
+\title{Comparing Frontal Slice SVD and HOSVD on SMAP-HB Data Tensors}
+\author{David Cruz, Kyle Earp, Dave Park}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Abstract}
+
+Accessible and reliable hydrogeological data are vital to the decision making process for researchers, agricultural organizations, and stakeholders alike. In this report, we focus on the ever increasing need to accommodate and compress data product's storage requirements. We consider rendered soil moisture maps through the use of the SMAP-HB data product from April - June 2015. In our analysis, we incorporate compression techniques by using SVD on daily soil moisture approximations and HOSVD on monthly approximations - namely on tensor data matrices. We then measure accuracy across both methods to determine which compression techniques minimizes the Frobenius norm and retains the most information for our soil moisture maps using the original monthly tensor as our ground truth reference. We found that while performing SVD on daily slices of the data tensor resulted in lower error across comparable low ranks, HOSVD required fewer elements to reproduce the data tensor to the same accuracy as frontal slice SVD.
+
+\section{Introduction}
+
+\subsection{Soil Moisture}
+
+The cultivation of land, extraction of ground water, and maximizing crop yield are all things that sustain human life. In the age of information abundance, there is no shortage of data and methods, with which we can perform analyses on. Issues such as resource management, population growth/sustainability, and irrigation schedules lead to a very important agricultural issue needing precise measurements. Namely, prediction of soil moisture (SM). Understanding and providing a ``near optimal'' forecast of SM is a feasible and developing notion for all agricultural stakeholders ranging from large scale to local productions. In this project, while we aim to support all scales of production which need SM predictions, we focus primarily on using data methods to produce SM concentration maps which provide reliable moisture distributions using less data storage and memory.
+
+In this project, we strategically chose an established long term agroecosystem research site (LTAR) jointly monitored by Washington State University and the USDA. It is our hope that results in this project serve to further the progression and refinements of precision agriculture.
+
+A sample soil moisture map is presented in Figure \ref{fig:Sample Soil Moisture Map},
+
+ \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\textwidth]{figs/sample2.png}
+    \caption{Surface soil moisture distribution on April 2, 2015,
+    obtained from the preprocessed SMAP-HB dataset.}
+    \label{fig:Sample Soil Moisture Map}
+\end{figure}
+
+\subsection{Mathematical Basics}
+
+In beginning this project, we state some standard mathematical results. By the Eckart--Young--Mirsky Theorem, the truncated Singular Value Decomposition of rank $k$ is the best at-most-rank-$k$ approximation to the original matrix. This forms the basis for a compression algorithm: compute the SVD of a large matrix $A$ and store the first $k$ left singular vectors, right singular vectors, and singular values. Using these vectors and singular values you can reconstruct an approximation to the original matrix.
+
+As data collection becomes much more widespread and complex, the size of our data matrices increases, and in certain cases, the structure of our data grows beyond matrices into data tensors of higher dimensions. However, many of the familiar matrix results do not hold for higher order tensors.
+
+The major overview of the problem is comparing the performance and results of a HOSVD versus a SVD performed over the slices of a tensor in terms of reconstructing the information it held before. Higher Order Single Value Decomposition (HOSVD) is the extension of SVD from matrices to tensors. It was developed in 2000, by De Lathauwer \cite{Lathauwer2000}, De Moor and Vandewalle, and is one particular way to compute a Tucker decomposition. The general application of HOSVD is for big data, such as inverse problems, signal processing, and disease surveillance. 
+
+\section{Problem Formulation}
+
+\subsection{Goal Overview}
+
+SMAP-HB \cite{VERGOPOLAN2020111740}, \cite{VERGOPOLAN2021} produces one of the highest spatiotemporal resolutions for SM data products. However, the size of these data for such heat maps can be cumbersome to work with - especially at smaller agricultural scales. Thus, we use the SVD and the Eckart-Young-Mirsky theorem to maintain ``near optimal'' heat maps in order to provide relevant information to agricultural stakeholders. We will analyze various truncations and their results to minimize the loss of observed SM variability found in the full data set.
+
+Once completing SVD to frontal slice matrices representing daily timestamps, we will then perform a HOSVD as an exploratory analysis on the SM data at the monthly resolution. Some goals include: developing a first construction of the rank of this tensor, observing how redundant data can be compressed or exploited in the structure of the tensor, and other observed conclusions, up to computational limits.
+
+\subsection{Recalling SVD and HOSVD}
+
+Here we discuss the theory of SVD, tensors and HOSVD mentioned in section 2.
+
+We begin by recalling that any matrix
+$A \in \mathbb{R}^{m \times n}$ admits a Singular Value
+Decomposition of the form
+\[
+A = U\Sigma V^T,
+\]
+where $U$ and $V$ contain orthonormal singular vectors
+and $\Sigma$ contains the singular values of $A$.
+By the Eckart--Young--Mirsky Theorem, retaining only
+the first $k$ singular values and corresponding vectors
+produces the best rank-$k$ approximation to $A$ in
+the Frobenius norm:
+\[
+A_k = U_k \Sigma_k V_k^T,
+\qquad
+\|A-A_k\|_F
+= \min_{\operatorname{rank}(B)\leq k}\|A-B\|_F.
+\]
+In our application, each daily soil moisture heat map is treated as a matrix, allowing us to perform SVD ``piecewise'' across successive days. This is equivalent to a $\star_M$-product SVD where $M = I_d$ is the $d \times d$ identity matrix. 
+
+We now extend this construction to tensors. A third-order tensor $\mathcal{A}\in\mathbb{R}^{m\times n\times d}$ can be viewed as a collection of $d$ matrices, where the third dimension represents time. For our data, we take $m=3312$, $n=3276$, and $d$ to be the number of accepted daily observations within a chosen time interval.
+
+Rather than decomposing each daily matrix independently,
+we consider a Tucker decomposition of the form
+
+\[
+\mathcal{A} \approx \mathcal{T} \times_1 U^{(1)} \times_2 U^{(2)} \times_3 U^{(3)},
+\]
+where $\mathcal{T}$ is the core tensor, $U^{(1)}$, $U^{(2)}$, and $U^{(3)}$ are factor matrices, and $\times_j$ denotes the mode-$j$ tensor-matrix product.
+
+The HOSVD provides a method for constructing these factors. We first unfold $\mathcal{A}$ along each of its three modes, producing matrices $A_{(1)}$, $A_{(2)}$, and $A_{(3)}$. We then perform SVD on each unfolding and retain $r_1$, $r_2$, and $r_3$ leading left singular vectors, respectively. The resulting core tensor is
+
+\[
+\mathcal{T} = \mathcal{A} \times_1 (U^{(1)})^T \times_2 (U^{(2)})^T \times_3 (U^{(3)})^T,
+\]
+with dimensions $r_1\times r_2\times r_3$.
+
+Unlike for the matrix SVD case where the Eckart--Young--Mirsky theorem guarantees that the truncated SVD gives the best at most rank $k$ approximation to the original matrix, the truncated HOSVD does not produce the best $\vec{k}$ multirank approximation. Instead, the HOSVD is quasi-optimal and produces an approximation such that $$\| \mathcal{A} - \mathcal{A}_{\vec{k}} \|_F \leq \sqrt{3} \|\mathcal{A} - \mathcal{A}_\text{opt}\|_F$$ where $\mathcal{A}_\text{opt}$ is the optimal $\vec{k}$ multirank approximation, and the factor of $\sqrt{3}$ comes from the fact that is a third order tensor. Since the truncated HOSVD does not give the optimal result, we expect the truncated SVD on frontal slices to give lower errors compared to the truncated HOSVD of a comparable multirank.
+
+\section{Methods}
+
+\subsection{Data Preprocessing}
+
+\subsubsection{Choosing Data Subsets}
+
+Having a large number of SM observations is conducive to a productive analysis, but brings the issue of memory limits and computational feasibility. Thus, we choose subsets of data that can draw meaningful conclusions across certain time spans. To accomplish this, we motivate our geographical data subset to be that of an agronomy farm maintained by Washington State University and the United States Department of Agriculture - Agricultural Research Service (USDA-ARS). We also choose the Soil Moisture Active-Passive - HydroBlocks (SMAP-HB) product to approximate the surface layer (0 - 5 cm) of SM.
+
+In our standard SVD, we begin by looking at a single day, single month, then extending to seasons, etc. given computing limits. We use a similar approach when performing the HOSVD via Tucker Decomposition.
+
+\subsubsection{The NaN Problem}
+
+While SMAP-HB is a high resolution product incorporating land based models and machine learning algorithms, it presents some limitations. Due to the SMAP L3 satellite (a component of SMAP-HB) revolutions/timing and common shortcomings with technology, organic/nonorganic cover, and surface bodies of water, each day in the dataset included `not a number' (NaN) values for different spatial locations. To determine if the NaN values corresponded to surface bodies of water, we searched satellite images for the coordinates corresponding to our dataset. We observed there was a river and smaller bodies of water (ponds, tributaries, etc.) located in our region of interest that seemingly represented a region of NaN values. We inspected our dataset and removed any day that had a percentage of NaN values larger than 10\%. After removing these days we were left with 980 days in our dataset, spanning from 2015 - 2019. Note, we restricted our analysis to April - June 2015.
+
+Continuing, we observed that these remaining days contain just under 70,000 NaN pixels per day. We parsed through the matrices and checked to see if these reccurring NaN pixels populated consistent longitudinal/latitudinal entries. Once verified, we visually inspected the terrain imagery to confirm these NaN values in lined up with the logical value matrices\ref{fig:reconstructed}. 
+The good-faith approximation of the land area
+covered by bodies of water was completed by examining the portions of our soil moisture
+matrices containing NaN values. Each daily matrix
+$D \in \mathbb{R}^{3312 \times 3276}$ contains approximately
+$0.63\%$ NaN entries. Thus, the estimated number of missing entries is
+\[
+N_{\mathrm{NaN}}
+= (3312)(3276)(0.0063)
+\approx 68{,}356.
+\]
+Assuming a spatial resolution of $30\,\mathrm{m} \times
+30\,\mathrm{m}$ per grid cell, the corresponding area is
+\[
+A_{\mathrm{NaN}}
+= N_{\mathrm{NaN}}(30)^2
+\approx 61.52\,\mathrm{km}^2.
+\]
+In comparison, cataloged Google Earth Engine (GEE) water masks \ref{fig:original} indicate
+approximately $40\,\mathrm{km}^2$ of water coverage within our study
+region (commentary in the next section). Although these estimates differ, they provide a preliminary
+basis for evaluating our simplifying assumption that NaN entries
+predominantly correspond to bodies of water. We supply a side-by-side
+comparison of the GEE water mask and MATLAB soil moisture heat map
+for visual assessment. We emphasize that the NaN-based estimate
+assumes uniform grid-cell area and that visual agreement alone does
+not establish exact spatial correspondence. Finally, we set these NaN values to 0, (despite obviously containing water) as matrix entries should be representative of volumetric water content in soil, not just presence of water. 
+
+\subsection{GEE Visualization of Non-Soil Masks}
+
+\begin{figure}[htbp]
+    \centering
+
+    % Left image
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/jrc.png}
+        \caption{GEE Data Catalog}
+        \label{fig:original}
+    \end{subfigure}
+    \hfill
+    % Right image
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/lm.png}
+        \caption{Comparison of Logical Matrices between Successive Days}
+        \label{fig:reconstructed}
+    \end{subfigure}
+
+    \caption{Comparison of GEE data and SMAP HB heat maps ``zeroed'' out on consistent NaN entries}
+    \label{fig:comparison}
+\end{figure}
+
+In Figure \ref{fig:comparison}, we see that the heat map produced by comparing accepted, pairwise,  logical valued matrices observes only 2 values: 1 (confirmation of consistent NaN locations) or 0 (NaNs not present or not in consistent locations). We see a tracing of bodies of water that are easily identified in the GEE rendered water mask image. 
+
+It is worth noting that we use the European Commission's Joint Resarch Centre's (JRC) Global Surface water data set and set the thresholds of water observations to at least 90\% occurrence (to establish water permanence). However, we still obtain a 20 $\mathrm{km}^2$ deficiency not accounted for. 
+
+We make the simplifying assumption that the remaining NaN area coverage are semi permanent or transient bodies of water, (non)organic obstructions or other reasonable media that prevent accurate SM readings.  
+
+\subsection{Householder Reflectors}
+
+Calculating singular values of a matrix $A$ is defined to be the square root of the eigenvalues of the self adjoint operation on the matrix, which is generally denoted as $\sqrt{A^\top A}$. However, directly calculating $\sqrt{A^\top A}$ and solving for the eigenvalues  of the resulting matrix is computationally infeasible. Multiplying matrices, when performed as defined, have a time complexity of $O(n^3)$. This is an infeasible number of calculations that is necessary as matrices grow in size. Additionally, in multiplying $A$ with its transpose, the condition number is squared, making it significantly more likely to be ill-conditioned.\cite{2007MatrixMethods}
+
+For an arbitrary nonzero vector $v$ of length $n$, $P$ is a Householder reflector of $v$ if 
+\[P = I - 2\dfrac{vv^\top}{v^\top v}\]
+where $I$ is the $n\times n$ identity matrix. The vector $v$ is denoted the Householder vector. Some of the properties of $P$ includes being symmetric, orthogonal, and involutory. Because $P$ is orthogonal, applying it preserves the Euclidean norm and does not increase the conditional value of the original matrix. This makes Householder reflectors quite valuable when reducing to a bidiagonal form as it avoids all the issues found with naively calculating the singular values of the matrix. \cite{2007MatrixMethods}
+
+For an arbitrary vector $x$ and $y$ of length $n$, for $Px = y$ to hold, $y = x - v$, where $v$ is the vector used in the creation of $P$. Then it follows that if we set $y = \kappa e_1,$ where $\kappa = -\text{sign}(x_1)\|x\|_2$, then $x-v = \kappa e_1$ implies that $v = x - \kappa e_1$. Creating the Householder reflector using this $v$ can be then simplified to 
+\[P = I - 2\dfrac{vv^\top}{v^\top v} = I - 2uu^\top\]
+where $u = \frac{1}{\|v\|_2}v$. Additionally, the computation of $P$ can be avoided altogether with the form 
+\[PX = X - 2uu^\top X \]
+which reduces the flop count from $O(n^2)$ to $4n$. \cite{2007MatrixMethods}
+
+\subsection{Givens Rotation}
+
+Givens rotations, also known as plane rotations, is a rotation matrix that for a given $a,b$, there is a $c = \cos(\theta)$ and s = $\sin(\theta)$ such that 
+\[\begin{bNiceMatrix}
+    c & s\\
+    -s & c\\ 
+\end{bNiceMatrix}\begin{bNiceMatrix}
+    a\\b
+\end{bNiceMatrix} = \begin{bNiceMatrix}
+    r\\0
+\end{bNiceMatrix}\]
+where $r = \sqrt{a^2 + b^2}$. This rotation allows for zeroing out elements within a matrix. This concept is widely applied in Golub-Kahan SVD. \cite{bjorck1996numerical}
+
+% \newpage
+
+\section{Pseudocode}
+
+\subsection{Householder Reduction to Bidiagonal Form}
+
+Algorithm \ref{alg:1a}, shown in the appendix, takes a matrix $A$ with dimension $m\times n$ and return three matrices $U,B,$ and $V$. $U$ and $V$ are products of householder matrices and $B$ is a bidiagonal matrix such that $A = UBV^{\top}$. 
+
+\subsection{Golub-Reinsch SVD}
+
+Algorithm \ref{alg:1b}, also shown in the appendix, take the matrices formed from part $(1a)$ and converts $B$ to a diagonal matrix such that $U\Sigma V^\top = A$
+
+\subsection{Golub-Kahan SVD}
+
+Algorithm \ref{alg:1c}, in the appendix, acts as an intermediate step for Golub-Reinsch, and on the $B_{2,2}$ submatrix by applying Givens rotations to reduce $B_{2,2}$ to a diagonal matrix.
+
+\subsection{Implementation of Pseudocode}
+The previous three algorithms were implemented in Python in order to compute the SVD and HOSVD of the SMAP-HB data tensors. Optimizations were found for algorithm \ref{alg:1a} and algorithm \ref{alg:1c} and are discussed below. Implementation of the pseudocode can be found through the GitHub link provided in Appendix B.
+
+\subsubsection{Optimizations on Householder Reduction}
+
+In the development of algorithm \ref{alg:1a}, the major optimizations is to avoid the formation of $Q_k$ and $P_{k+1}$. We utilized the equality $PX = X - 2uu^\top X$ to avoid the large penalty of multiplying matrices of that size. Additionally, possible operations are removed incrementally since each successive operation affects fewer columns and rows by the property of Householder reflectors. 
+
+\subsubsection{Optimization of Golub-Kahan SVD}
+
+In the development of algorithm \ref{alg:1c}, the optimization came from realizing that the bidiagonal form of the matrix, along with the property of givens rotations only affecting two rows or columns. This allowed the restriction of the givens rotation matrix to a $2\times 2$ matrix and remove unnecessary computations. 
+
+
+\section{Results}
+
+The SMAP-HB data set we used provides soil moisture content levels with spatial resolution of 30m $\times$ 30m across `latitude' and `longitude' coordinates at a daily temporal resolution. Since we restrict our analysis to April -- June 2015 and removed days that contained more than 10\% NaN values, we were left with four possible data tensors: 19 days in April, 18 days in May, 17 days in June, and 54 days across all three months. In the following sections we will outline the results of our numerical experiments of computing the SVD by frontal slices, and computing the HOSVD of the entire data tensor. We chose to compute the matrix SVD of each data tensor by frontal slice because this mimics how the data could be compressed as new data is being generated. When new days are added to the dataset, their SVD can be calculated and stored in a straightforward manner. However, the HOSVD will need to be completely recomputed when new data is added to the data tensor. We will compare and contrast the error in the Frobenius norm between various low rank reconstructions of the data tensor as well as the number of elements required by the compression relative to the number of elements required to store the entire data tensor.
+
+\subsection{Frontal Slice SVDs}
+
+In this section we report the results of our numerical experiments on performing SVD on each data tensor frontal slices. In Table \ref{tab:all_SVD}, we report error achieved for each low rank approximation of each slice of the specified data tensor, as well as the number of elements needed for this low rank approximation relative to the original size of the data tensor. This relative size calculation is performed as follows: \[\text{Rel. size} = \frac{d\left( 3312r + r + 3276r\right)}{3312 \cdot 3276 \cdot d} = \frac{6589r}{3312 \cdot 3276},\] where $d$ is the days in the data tensor, that is the number of frontal slices; and for each frontal slice $3312r$ elements are required to store the left singular vectors, $3276r$ elements are required to store the right singular vectors, and the $r$ singular values are stored in a vector of length $r$. The original denominator is the number of elements required to store the entire data tensor. Notice that the factor of $d$ in the numerator and denominator simplify. Thus the compression factor achieved is independent of the length of the third mode of the tensor.
+
+In Figure \ref{fig:Comp_SVD} we compare the performance of all four datasets across rank and relative error, and relative error and storage requirements. We notice that the performance of each dataset is similar to the performance of the other datasets and only report the numerical results for the entire dataset treated as a single data tensor.
+
+\begin{table}[!ht]
+  \centering
+  \begin{tabular}{|c|c|c|}
+    \hline
+    Rank & Error & Rel. size \\
+    \hline
+    1 & 917.13 & 6.07e-4 \\
+    5 & 814.68 & 3.04e-3 \\
+    10 & 765.11 & 6.07e-3 \\
+    25 & 702.66 & 1.52e-2 \\
+    30 & 689.48 & 1.82e-2 \\
+    50 & 649.12 & 3.04e-2 \\
+    100 & 584.36 & 6.07e-2 \\
+    500 & 370.6 & 3.04e-1 \\
+    1000 & 242.39 & 6.07e-1 \\
+    2000 & 91.24 & 1.21 \\
+    3000 & 9.43 & 1.82 \\
+    3276 & 8.39e-07 & 1.99 \\
+    \hline
+  \end{tabular}
+  \caption{Results from SVD on frontal slices for April -- June 2015 dataset}
+  \label{tab:all_SVD}
+\end{table}
+
+\begin{figure}[!ht]
+    \centering
+
+    % Left image
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/comp/Rank_vs_Error_by_Month_SVD.eps}
+        \caption{Rank vs. Rel. Error}
+        \label{fig:rank_error_SVD}
+    \end{subfigure}
+    \hfill
+    % Right image
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/comp/Elem_Stored_vs_Error_by_Month_SVD.eps}
+        \caption{Rel. Elements Stored vs. Rel. Error}
+        \label{fig:eleme_error_SVD}
+    \end{subfigure}
+
+    \caption{Comparison of Frontal Slice SVD across all datasets}
+    \label{fig:Comp_SVD}
+\end{figure}
+
+\subsection{Higher Order SVD}
+
+In this section we report the results of our numerical experiments on performing HOSVD on each data tensor. In Table \ref{tab:all_HOSVD}, we report error achieved for each low rank approximation of the April -- June 2015 data tensor, as well as the number of elements needed for this low rank approximation relative to the original size of the data tensor. Here the low rank is the multirank $\vec{r} = \left( \min\{r, 3312\}, \min\{r, 3276\}, \min\{r,d\} \right)$ where $r$ is the specified rank and 3312 is the size of the first mode, 3276 is the size of the second mode, and $d$ is the number of days, that is the size of the third mode. Thus, in our experiment, for $r \geq 25$, the third mode used the entire matrix of left singular values from the SVD on the third unfolding for the April, May, and June datasets and for $r \geq 100$ for the all months dataset. Since we test $r$ values less than or equal to 3276, the size of the second mode, then $\min\{r, 3312\} = \min\{r, 3276\} = r$. Therefore The relative size calculation for the HOSVD is performed as follows: \begin{align*}
+    \text{Rel. size} &= \frac{3312 r + 3276 r + d\min\{r, d\} + r^2 \cdot \min\{r, d\}}{3312 \cdot 3276 \cdot d} \\
+    &= \begin{cases}
+        \frac{\left( 6588 + d + r^2 \right)r}{3312 \cdot 3276 \cdot d} & r < d \\[1ex]
+        \frac{\left(6588 + rd\right)r + d^2}{3312 \cdot 3276 \cdot d} & d \leq r.
+    \end{cases}
+\end{align*}
+
+In Figure \ref{fig:Comp_HOSVD} we compare the performance of all four datasets across rank and error, and error and storage requirements. We notice that the performance of each dataset is similar to the performance of the other datasets, therefore only the numerical results for the April -- June 2015 dataset are reported.
+
+\begin{table}[!ht]
+  \centering
+  \begin{tabular}{|c|c|c|}
+    \hline
+    Rank & Error & Rel. size \\
+    \hline
+    1 & 959.84 & 1.13e-5 \\
+    5 & 863.46 & 5.69e-5 \\
+    10 & 819.27 & 1.15e-4 \\
+    25 & 754.29 & 3.1e-4 \\
+    30 & 741.97 & 3.86e-4 \\
+    50 & 707.53 & 7.8e-4 \\
+    100 & 658.83 & 2.05e-3 \\
+    500 & 490.82 & 2.87e-2 \\
+    1000 & 381.14 & 1.03e-1 \\
+    2000 & 229.18 & 3.91e-1 \\
+    3000 & 87.79 & 8.63e-1 \\
+    3276 & 17.85 & 1.03 \\
+    \hline
+  \end{tabular}
+  \caption{Results from HOSVD on April -- June 2015 dataset}
+  \label{tab:all_HOSVD}
+\end{table}
+
+\begin{figure}[!ht]
+    \centering
+
+    % Left image
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/comp/Rank_vs_Error_by_Month_HOSVD.eps}
+        \caption{Rank vs. Rel. Error}
+        \label{fig:rank_error_HOSVD}
+    \end{subfigure}
+    \hfill
+    % Right image
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/comp/Elem_Stored_vs_Error_by_Month_HOSVD.eps}
+        \caption{Rel. Elements Stored vs. Rel. Error}
+        \label{fig:eleme_error_HOSVD}
+    \end{subfigure}
+
+    \caption{Comparison of HOSVD across all datasets}
+    \label{fig:Comp_HOSVD}
+\end{figure}
+    
+\subsection{Comparing the Two Methods}
+
+Here we compare the two methods against each other on the same dataset. In Figure \ref{fig:Comp_all} we can see that the performance of frontal slice SVD compared to HOSVD was similar across all datasets. Within each dataset, as expected frontal slice SVD achieved a smaller error at each low rank approximation, but required more elements, relative to the size of the original data tensor, than the HOSVD low rank approximation that resulted in the same error. While runtime analysis was not performed analytically, through heuristic observation, the frontal slice SVD took significantly longer to run than HOSVD for each dataset.
+
+As we can see in Figure \ref{fig:heatmaps}, both frontal slice SVD and HOSVD visually reconstruct the matrix similarly at rank 500 and multirank $(500, 500, 54)$, respectively. Both reconstructions lost a sharp definition of the river region and the intensity of high moisture regions.
+
+\begin{figure}[!ht]
+    \centering
+    % Left image
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/all/Rank_vs_Error.eps}
+        \caption{Rank vs. Rel. Error}
+        \label{fig:rank_error_all}
+    \end{subfigure}
+    \hfill
+    % Right image
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/all/Elem_Stored_vs_Error.eps}
+        \caption{Rel. Elements Stored vs. Rel. Error}
+        \label{fig:eleme_error_all}
+    \end{subfigure}
+
+    \caption{Comparison between Frontal Slice SVD and HOSVD for April -- June 2015 dataset}
+    \label{fig:Comp_all}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    % Left image
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/all/base_heatmap.png}
+        \caption{Heatmap of April 2, 2015}
+        \label{fig:base_heatmap}
+    \end{subfigure}
+    \hfill
+    %Middle image
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/all/500_SVD_heatmap_1.png}
+        \caption{Rank 500 reconstruction}
+        \label{fig:500_SVD_heatmap}
+    \end{subfigure}
+    \hfill
+    % Right image
+    \begin{subfigure}[b]{0.31\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/all/500_HOSVD_heatmap_1.png}
+        \caption{Multirank $(500, 500, 54)$ reconstruction}
+        \label{fig:500_HOSVD_heatmap}
+    \end{subfigure}
+    
+    \caption{Comparison of April 2, 2015 heatmaps between ground truth and the two methods with using the all months dataset}
+    \label{fig:heatmaps}
+\end{figure}
+
+\section{Conclusion}
+
+On the datasets we tested frontal slice SVD and HOSVD on, we found that both methods performed similarly across all datasets. This makes sense as each dataset is similar in size, structure, and numerical values -- except the all months dataset which was a combination of April, May, and June datasets and so was larger in the third mode.
+
+When comparing each method against each other on the same dataset, we can see that the Frobenius error between each low rank reconstruction is lower for frontal slice SVD compared to HOSVD at the same low rank. Additionally, each HOSVD required fewer elements to reconstruct the data tensor when compared to the SVD reconstruction that produced the same error. Therefore, while HOSVD might require higher ranks to achieve the same accuracy as frontal slice SVD, it can achieve the same error with fewer elements required relative to the original size of the data tensor.
+
+As always, the best method depends on the task you are trying to accomplish and the data you are working with. If you need to compress a three mode tensor, and have an established dataset that is unlikely to be updated, then HOSVD would work very well. If your dataset is updating frequently in a certain mode, then SVD by slices could provide the best low rank approximations of each slice, by the Eckhart-Young-Mirsky Theorem, that can be computed as data is added -- which would spread out the longer compute time over a period of time. Additionally, frontal slice SVD could be run in parallel by slice, which would further reduce compute time required.
+
+In conclusion, both frontal slice SVD and HOSVD worked well to reproduce daily soil moisture levels in monthly datasets, with different trade-offs in terms of low rank reconstruction errors and storage requirements. Additionally, this exploratory analysis provides us a mathematical lens on how precision agriculture and soil moisture products can benefit from data science techniques when accommodating large data sets. Accessible soil moisture data, paired with the methods outlined in this paper, give a potential framework that may serve a multitude of scales of production and workflows.
+
+\newpage
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\newpage
+
+\appendix
+
+\section{Pseudocode}
+
+\begin{algorithm}[H]
+    \caption{Householder Reduction to Bidiagonal Form, \cite{cline2006computation}}
+    \label{alg:1a}
+    \DontPrintSemicolon
+    \KwIn{$A,m,n$}
+    \KwOut{$B,U,V$}
+    $B \leftarrow A$\;
+    $U \leftarrow I_{m\times n}$\;
+    $V \leftarrow I_{m\times n}$\;
+    \For{$k=1$ \KwTo $n$}{
+        Determine householder matrix $Q_k$ such that\;
+        
+        $Q_k\begin{bNiceMatrix}
+            0\\\vdots\\0\\b_{k-1, k}\\b_{k, k}\\\vdots\\b_{m, k}
+        \end{bNiceMatrix} = \begin{bNiceMatrix}
+            0\\\vdots\\b_{k-1, k}\\s\\0\\\vdots\\0
+        \end{bNiceMatrix}$ where $s = \pm \sqrt{\sum^{m}_{i=k}b_{i,k}^2}$\;
+        and that left multiplication leaves $b_{1,k}, \cdots, b_{k-1,k}$ unaffected.\;
+        $B \leftarrow Q_kB$\;
+        $U \leftarrow Q_kU$\;
+        \If{$k \leq n-2$}{
+            Determine householder matrix $P_k$ such that \;
+            Right multiplication by $P_{k+1}$ leaves elements $b_{k,1}, \cdots, b_{k,k}$ unaffected and\;
+            $\begin{bNiceMatrix}
+                0 & \cdots & 0 & b_{k, k} & b_{k, k+1} & \cdots & b_{k, n}
+            \end{bNiceMatrix}P_k = \begin{bNiceMatrix}
+                0 & \cdots & 0 & b_{k, k} & s & 0 & \cdots & 0
+            \end{bNiceMatrix}$ where $s = \pm \sqrt{\sum^{n}_{j=k+1}b_{k,j}^2}$\;
+            $B \leftarrow BP_{k+1}$\;
+            $V \leftarrow VP_{k+1}$\;
+        }
+    }
+\end{algorithm}
+
+\begin{algorithm}[H]
+    \caption{Golub-Reinsch SVD, \cite{cline2006computation}}
+    \label{alg:1b}
+    \DontPrintSemicolon
+    \SetKwRepeat{Repeat}{repeat}{}
+    \KwIn{$A, m, n$}
+    \KwOut{$\Sigma, U,V$}
+    Apply Algorithm $(1a)$ to $A,m,n$ to get $U,B,V$\;
+    \Repeat{}{
+        \If{any $i = 1,\cdots,n-1$, $|b_{i,i+1}| \leq \varepsilon(|b_{i,i}| + |b_{i,i+1}|)$}{
+            $b_{i,i+1} \leftarrow 0$\;
+        }
+        Determine the smallest $p$ and the biggest $q$ such that $B$ can be blocked as 
+        $\begin{bNiceMatrix}
+            B_{1,1} & 0 & 0\\
+            0 & B_{2,2} & 0\\
+            0 & 0 & B_{3,3}\\
+        \end{bNiceMatrix}$ where $B_{3,3}$ is a diagonal matrix and $B_{2,2}$ has no zero superdiagonal elements. \;
+        $B_{1,1}$ has dimension $p \times p$ and $B_{3,3}$ has dimension $q\times q$ \;
+        \If{n = q}{
+            $\Sigma \leftarrow B$ \;
+        }
+        \For{$i = p+1,\cdots,n-q-1$}{
+            \eIf{$b_{i,i} = 0$}{
+                Apply Givens rotation so that $b_{i,i+1} = 0$ and $B_{2,2}$ remains upper bidiagonal.\; 
+            }{
+                Apply Algorithm $(1c)$ to $n,B,U,V,p,q$\;
+            }
+        }
+    }
+\end{algorithm}
+
+\begin{algorithm}[H]
+    \caption{Golub-Kahan SVD, \cite{cline2006computation}}
+    \label{alg:1c}
+    \DontPrintSemicolon
+    \KwIn{$n,B,U,V,p,q$}
+    \KwOut{$B,U,V$}
+    Let $B_{2,2}$ be the diagonal block matrix of $B$ with row and column indice $p+1, \cdots, n-q$. \;
+    Set $C = $ lower right $2\times 2$ submatrix of $B_{2,2}^\top B_{2,2}$. \;
+     Obtain eigenvalues $\lambda_1 , \lambda_2$ of $C$ . Set $\mu =$ whichever of $\lambda_1 , \lambda_2$ that is closer to $c_{2,2}$.\;
+     $k = p + 1$, $\alpha = b^2_{k,k}, \beta = b_{k,k}b_{k,k+1}$\;
+     \For{$k = p + 1,\cdots, n-q-1$}{
+        Determine $c = \cos(\theta)$ and $s = \sin(\theta)$ such that
+        \[\begin{bNiceMatrix}
+            \alpha & \beta\\
+        \end{bNiceMatrix}\begin{bNiceMatrix}
+            c & s\\
+            -s & c\\
+        \end{bNiceMatrix} = \begin{bNiceMatrix}
+            \sqrt{\alpha^2 + \beta^2} & 0\\
+        \end{bNiceMatrix}.\]\;
+        $B \leftarrow BR$ where $R$ is the Givens rotation matrix acting on columns $k$ and $k+1$ on right multiplication. \;
+        $U \leftarrow UR$ \;
+        $\alpha = b_{k,k}$ \;
+        $\beta = b_{k,k+1}$\;
+        Determine $c = \cos(\theta)$ and $s = \sin(\theta)$ such that
+        \[\begin{bNiceMatrix}
+            c & -s\\
+            s & c\\
+        \end{bNiceMatrix}\begin{bNiceMatrix}
+            \alpha \\ \beta\\
+        \end{bNiceMatrix} = \begin{bNiceMatrix}
+            \sqrt{\alpha^2 + \beta^2} \\ 0\\
+        \end{bNiceMatrix}.\]\;
+        $B \leftarrow SB$ where $S$ is the Givens rotation matrix acting on columns $k$ and $k+1$ on right multiplication. \;
+        $V \leftarrow SV$ \;
+        \If{$k \leq n-q-1$}{
+            $\alpha = b_{k,k+1}$ \;
+            $\beta = b_{k,k+2}$\;
+        }
+     }
+\end{algorithm}
+
+\section{GitHub Repository}
+
+Our code and figures are available at the following GitHub repository: \newline\href{https://github.com/kearp03/MATH-6310_Foundations_of_Data_Science_Final_Paper}{MATH 6310 Foundations of Data Science Final Paper}.
+
+\section{AI Use Disclosure}
+
+AI was used to assist understanding of file systems, file formats, and coding syntax. We learned how to find and use existing packages and functions to assist in the data cleaning process performed in MATLAB.
+
+\end{document}

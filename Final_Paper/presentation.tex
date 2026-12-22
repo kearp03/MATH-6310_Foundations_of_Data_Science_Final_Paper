@@ -1,0 +1,545 @@
+%======================================================%
+%   Beamer Presentation
+%   LaTeX Template
+%   compile using PDFTeXify or PDFLaTeX
+%======================================================%
+
+%-----------------------------------------------------------------------
+%   PACKAGES AND THEMES
+%-----------------------------------------------------------------------
+
+\documentclass[notheorems,11pt,compress]{beamer}
+
+\mode<presentation>{
+
+%------- Beamer theme ------
+\usetheme{Madrid}
+
+%------- Color theme ------
+\usecolortheme{rose}
+%\usecolortheme{orchid}
+
+%\setbeamertemplate{background canvas}[vertical shading][bottom=red!10,top=blue!10]
+\usefonttheme[onlymath]{serif}
+
+\setbeamertemplate{blocks}[rounded][shadow=true]
+\setbeamertemplate{navigation symbols}{}
+%\setbeamertemplate{itemize items}[square]  % ball, circle
+% \setbeamertemplate{enumerate items}[ball] % ball,circle,square
+%\setbeamertemplate{section in toc}[square]
+}
+
+%----------- Packages -------------
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,version}
+\usepackage{graphicx,fancybox,mathrsfs,multirow}
+\usepackage{booktabs}
+\usepackage{epsfig,epstopdf}
+\usepackage{url,hyperref}
+\usepackage{tabularx,array,makecell}
+\usepackage{color,xcolor}
+\usepackage{cases}
+\usepackage{mathtools}
+\usepackage{tikz}
+\usepackage{nicematrix}
+
+%---------- Set line spacing ----------
+
+%---------- Define new table commands ----------
+\newcolumntype{P}[1]{>{\centering \arraybackslash}p{#1}}
+\newcolumntype{L}{X}
+\newcolumntype{C}{>{\centering \arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft \arraybackslash}X}
+
+%---------- Theorem environment ----------
+\setbeamertemplate{theorems}[numbered]
+\newtheorem{theorem}{Theorem}
+\numberwithin{theorem}{section}
+\newtheorem{definition}{Definition}
+\numberwithin{definition}{section}
+\newtheorem{lemma}{Lemma}
+\numberwithin{lemma}{section}
+\newtheorem{proposition}{Proposition}
+\numberwithin{proposition}{section}
+\newtheorem{corollary}{Corollary}
+\numberwithin{corollary}{section}
+\theoremstyle{example}
+\newtheorem{example}{Example}
+\renewenvironment{proof}[1][Proof]{\textit{#1}:~}{\qed\par}
+%\numberwithin{example}{section}
+
+\setbeamertemplate{caption}[numbered]
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\numberwithin{equation}{section}
+
+
+%---------- Adjust the spacing of formulas ----------
+%\AtBeginDocument{
+%	\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
+%	\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+%	\setlength{\abovedisplayshortskip}{2pt}
+%	\setlength{\belowdisplayshortskip}{2pt}
+%	\setlength{\arraycolsep}{2pt}
+%}
+
+\makeatletter
+\newcommand\HUGE{\@setfontsize\Huge{36}{42}}
+\makeatother
+
+%---------- Define new commands ----------
+\definecolor{utaBluePrimary}{HTML}{0064B1}
+\definecolor{lightgray}{RGB}{240, 240, 240}
+\definecolor{lightorange}{HTML}{F58025}
+
+\newcommand{\red}[1]{\textcolor{red}{#1}}
+\newcommand{\blue}[1]{\textcolor{blue}{#1}}
+\newcommand{\utaBlue}[1]{\textcolor{utaBluePrimary}{#1}}
+\newcommand{\lightgray}[1]{\textcolor{lightgray}{#1}}
+\newcommand{\lightorange}[1]{\textcolor{lightorange}{#1}}
+
+%---------- UTA Colors ----------
+
+\setbeamercolor*{palette primary}{bg=utaBluePrimary}
+\setbeamercolor*{palette secondary}{bg=utaBluePrimary, fg=white}
+\setbeamercolor*{palette tertiary}{bg=utaBluePrimary, fg=white}
+\setbeamercolor*{titlelike}{bg=utaBluePrimary, fg=white}
+\setbeamercolor*{title}{bg=utaBluePrimary, fg=white}
+\setbeamercolor*{caption name}{fg=utaBluePrimary}
+\setbeamercolor*{page number in head/foot}{bg=utaBluePrimary, fg=white}
+\setbeamercolor*{date in head/foot}{bg=utaBluePrimary,fg=white}
+\setbeamercolor*{section in toc}{fg=utaBluePrimary}
+\setbeamercolor*{section number projected}{fg=white, bg=utaBluePrimary}
+\setbeamercolor*{subsection number projected}{fg=white, bg=utaBluePrimary}
+\setbeamercolor*{item}{fg=black}
+% \setbeamercolor*{subitem}{fg=black}
+
+%---------- Show the outline ----------
+\AtBeginSection[]{
+\begin{frame}
+  \frametitle{Outline}
+  \tableofcontents[currentsection,currentsubsection,subsectionstyle=show/show/shaded]
+  %\tableofcontents[currentsection,hideallsubsections]
+  \addtocounter{framenumber}{-1}
+\end{frame}
+}
+
+
+%-------------------------------------------------------------------------
+%	TITLE PAGE
+%-------------------------------------------------------------------------
+
+\title[HOSVD vs. SVD]{Comparing Frontal Slice SVD and HOSVD on SMAP-HB Data Tensors}
+
+\author[Cruz, Earp, \& Park]{David Cruz, Kyle Earp, \& Dave Park} % Your name
+\institute[UTA]{
+Department of Mathematics \\ % Your institution for the title page
+The University of Texas at Arlington
+% \medskip
+% \textit{name@email.com} % Your email address
+}
+\date[\textcolor{white}{MATH 6310}]{Foundations of Data Science\\
+Dec 2, 2026}
+
+\titlegraphic{\includegraphics[width=2.5cm]{logos/utaLogo.jpeg}}
+\graphicspath{{./figs/}}
+
+
+\begin{document}
+
+\setlength{\baselineskip}{15pt} % only change the spacing of body text
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}
+\frametitle{Outline}
+\tableofcontents[hideallsubsections]
+\end{frame}
+
+%-------------------------------------------------------------------------
+%	PRESENTATION SLIDES
+%-------------------------------------------------------------------------
+
+%------------------------------------------------
+\section{Overview} 
+%------------------------------------------------
+
+
+
+
+\begin{frame}
+\frametitle{Overview}
+
+\centering
+
+% Top two quadrants
+\begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.48\textwidth}
+        \centering
+        \uncover<1->{
+            \includegraphics[
+                width=\linewidth,
+                height=0.32\textheight,
+                keepaspectratio
+            ]{tensor.png}
+
+            \par\smallskip
+            {\small Data is big and unwieldy at times.}
+        }
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+        \centering
+        \uncover<2->{
+            \includegraphics[
+                width=\linewidth,
+                height=0.32\textheight,
+                keepaspectratio
+            ]{svd.png}
+
+            \par\smallskip
+            {\small Methods to retain important information.}
+        }
+    \end{column}
+
+\end{columns}
+
+\vspace{0.3cm}
+
+% Bottom two quadrants
+\begin{columns}[T,onlytextwidth]
+
+    \begin{column}{0.48\textwidth}
+        \centering
+        \uncover<3->{
+            \includegraphics[
+                width=\linewidth,
+                height=0.32\textheight,
+                keepaspectratio
+            ]{sample.png}
+
+            \par\smallskip
+            {\small Image compression.}
+        }
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+        \centering
+        \uncover<4->{
+            \includegraphics[
+                width=\linewidth,
+                height=0.32\textheight,
+                keepaspectratio
+            ]{cow.png}
+
+            \par\smallskip
+            {\small Application to agriculture}
+        }
+    \end{column}
+
+\end{columns}
+
+\end{frame}
+
+
+
+%------------------------------------------------
+
+
+
+\begin{frame}
+\frametitle{Background}
+
+\begin{columns}[c]
+
+\begin{column}{0.55\textwidth}
+    \small
+    \begin{itemize}
+
+        \item<1-> Soil Moisture (?)
+
+        \item<3-> Data acquisition: Pullman, WA, a highly
+        studied agricultural region.
+
+        \item<3-> In situ measurements of SM are labor
+        intensive and costly.
+
+        \item<3-> SMAP-HB: global data product.
+        \begin{itemize}
+            \item<3-> $30\,\mathrm{m}$ spatial resolution.
+            \item<3-> Daily temporal resolution.
+            \item<3-> Very large data set.
+        \end{itemize}
+
+        \item<3-> Native data set architecture:
+        \begin{itemize}
+            \item<3-> Temporal slices.
+            \item<3-> Longitude $\times$ latitude $\times$ time.
+        \end{itemize}
+
+    \end{itemize}
+\end{column}
+
+\begin{column}{0.42\textwidth}
+    \centering
+
+    % Reveal both images on the second overlay
+    \uncover<2->{
+        \includegraphics[width=\linewidth]{irrigation.png}
+
+        \vspace{0.3cm}
+
+        \includegraphics[width=\linewidth]{flood.png}
+
+    }
+
+\end{column}
+
+\end{columns}
+\end{frame}
+
+
+
+%------------------------------------------------
+
+
+\begin{frame}
+\frametitle{The NaN Problem}
+
+\small
+\begin{itemize}
+    \item Real data has real problems.
+    \item Technological limitations and missing observations.
+    \item Abundance of NaN entries prevents direct SVD.
+    \item Interpolation of large missing regions is difficult
+    to justify.
+\end{itemize}
+
+\begin{center}
+    \includegraphics[
+        width=0.95\textwidth,
+        height=0.48\textheight,
+        keepaspectratio
+    ]{nans.png}
+
+    {\scriptsize April 1, 2015: 40.63\% missing observations.}
+\end{center}
+
+\end{frame}
+
+
+%------------------------------------------------
+
+
+\begin{frame}
+\frametitle{Water Masks}
+
+\small
+\begin{itemize}
+    \item Method: determine whether NaN entries consistently
+    occupy the same longitude and latitude coordinates.
+    \item Use logical matrices to visualize these void spaces.
+    \item Compare against the JRC surface water catalog.
+\end{itemize}
+
+\begin{center}
+    \includegraphics[
+        width=0.85\textwidth,
+        height=0.43\textheight,
+        keepaspectratio
+    ]{masks.png}
+\end{center}
+
+\end{frame}
+
+
+%------------------------------------------------
+\section{SVD Algorithms}
+%------------------------------------------------
+\begin{frame}
+\frametitle{Motivation for Other Methods}
+The singular values are defined as $\sqrt{A^* A}$. 
+\begin{itemize}
+    \item Infeasible computationally for larger matrices with $O(n^3)$ computations
+    \item Squares the conditional number of the matrix
+    \item SVD is unstable for ill-conditioned matrices
+\end{itemize}
+
+
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Householder Matrices}
+
+For a given nonzero vector $v$ of length $n$, the \textbf{householder matrix} $H$ is defined as
+\[H = I - 2\dfrac{vv^\top}{\|v\|^2_2}.\]
+
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Householder Matrices}
+
+For a given nonzero vector $v$ of length $n$, the \textbf{householder matrix} $H$ is defined as
+\[H = I - 2\dfrac{vv^\top}{\|v\|^2_2}.\]
+Define $v = x + \text{sgn}(x_1)||x||_2e_1$ and define $H$ as the householder matrix of $v$ to find that 
+\[Hx = -\text{sgn}(x_1)||x||_2e_1\]
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Example}
+\[H_1\begin{bNiceMatrix}
+    4 & 2 & 3\\
+    3 & 9 & 4\\
+    7 & 8 & 20\\
+\end{bNiceMatrix} = \begin{bNiceMatrix}
+-8.60232527 & -10.57853513 & -19.06461275 \\
+ 0          &   6.00566327 &  -1.2525099  \\
+ 0          &   1.01321431 &   7.74414356
+\end{bNiceMatrix}\]
+
+
+\end{frame}
+
+\begin{frame}
+    \[\begin{bNiceMatrix}
+-8.60232527 & -10.57853513 & -19.06461275 \\
+ 0          &   6.00566327 &  -1.2525099  \\
+ 0          &   1.01321431 &   7.74414356
+\end{bNiceMatrix}H_2 = \]
+
+\[\begin{bNiceMatrix}[r]
+-8.60232527 & 21.80286368 &  0          \\
+ 0          & -1.81868328 & -5.85910945 \\
+ 0          & -7.26314779 &  2.87141897
+\end{bNiceMatrix}\]
+\end{frame}
+
+\begin{frame}
+    \[H_3\begin{bNiceMatrix}[r]
+-8.60232527 & 21.80286368 &  0          \\
+ 0          & -1.81868328 & -5.85910945 \\
+ 0          & -7.26314779 &  2.87141897
+\end{bNiceMatrix} = \]
+\[\begin{bNiceMatrix}[r]
+-8.60232527 & 21.80286368 &  0          \\
+ 0          &  7.48738437 & -1.36224821 \\
+ 0          &  0          &  6.38110416
+\end{bNiceMatrix}\]
+\end{frame}
+
+\begin{frame}
+   \frametitle{Givens Rotations}
+   Rotation matrix such that for an appropriate $c = \cos(\theta)$ and $s = \sin(\theta)$
+   \[\begin{bNiceMatrix}
+    c & s\\
+    -s & c\\ 
+\end{bNiceMatrix}\begin{bNiceMatrix}
+    a\\b
+\end{bNiceMatrix} = \begin{bNiceMatrix}
+    r\\0
+\end{bNiceMatrix}\]
+where $r = \sqrt{a^2 + b^2}$.
+\end{frame}
+
+%------------------------------------------------
+\section{Experiment Results}
+%------------------------------------------------
+
+\begin{frame}
+\frametitle{Data Representation}
+After cleaning the data, we had four datasets to test the the two methods on: \begin{itemize}
+    \item April 2015: $\mathcal{A} \in \mathbb{R}^{3312 \times 3276 \times 19}$
+    \item May 2015: $\mathcal{M} \in \mathbb{R}^{3312 \times 3276 \times 18}$
+    \item June 2015: $\mathcal{J} \in \mathbb{R}^{3312 \times 3276 \times 17}$
+    \item April -- June 2015: $\mathcal{B} \in \mathbb{R}^{3312 \times 3276 \times 54}$
+\end{itemize}
+\end{frame}
+
+%------------------------------------------------
+
+\begin{frame}
+\frametitle{Frontal Slice SVD Procedure}
+\begin{itemize}
+    \item Each frontal slice is treated as a separate matrix: $\mathcal{A}_{:,:,k}$, for each $k$.
+    \item For each frontal slice, perform Householder reduction and Givens rotations to calculate singular values and left/right singular vectors: $\mathcal{A}_{:,:,k} = U_r \Sigma_r (V_r)^\top$
+\end{itemize}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.48\linewidth]{figs/tensor_example.png}
+    \caption{Example of a 3 mode tensor}
+    \label{fig:tensor_example}
+\end{figure}
+\end{frame}
+
+%------------------------------------------------
+
+\begin{frame}
+\frametitle{HOSVD Procedure}
+\begin{itemize}
+    \item Compute SVD of each tensor mode unfolding using Householder reduction and Givens rotations: $\mathcal{A}^{(j)} = U_{r_i}^i \Sigma_{r_i}^i (V_{r_i}^i)^\top$
+    \item Calculate the core tensor: $\mathcal{S} = \mathcal{A} \times_1 (U_{r_1}^1)^\top \times_2 (U_{r_2}^2)^\top \times_3 (U_{r_3}^3)^\top$
+    \item Then $\mathcal{A} = \mathcal{S} \times_1 U_{r_1}^1 \times_2 U_{r_2}^2 \times_3 U_{r_3}^3$
+\end{itemize}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.48\linewidth]{figs/HOSVDVisual.png}
+    \caption{Visualization of HOSVD}
+    \label{fig:tensor_example}
+\end{figure}
+\end{frame}
+
+%------------------------------------------------
+
+\begin{frame}
+\frametitle{April -- June 2015 Dataset}
+\begin{itemize}
+    \item For each low rank/multirank, the data tensor was reconstructed and compared to the original data tensor using the Frobenius error
+    \item The relative number of elements required to store each low rank/multirank approximation compared to the original data tensor was computed
+\end{itemize}
+
+\begin{figure}[htb]
+    \centering
+    \begin{minipage}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/all/Rank_vs_Error.eps}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figs/all/Elem_Stored_vs_Error.eps}
+    \end{minipage}
+\end{figure}
+
+\end{frame}
+
+%------------------------------------------------
+\section{Conclusions}
+%------------------------------------------------
+
+\begin{frame}
+\frametitle{Conclusions}
+\begin{itemize}
+    \item As data grows larger and more complex, understanding the performance of tensor operations
+    \item We found that while frontal slice SVD consistently achieved a lower error for comparable ranks, HOSVD resulted in fewer elements required to achieve the same error
+\end{itemize}
+\end{frame}
+
+%------------------------------------------------
+%\setbeamertemplate{headline}{}
+\begin{frame}
+%\sffamily
+\begin{center}
+\HUGE{\textcolor[RGB]{255,0,0}{Thank~you!}}
+
+\HUGE{\textcolor[RGB]{255,0,0}{Questions?}}
+\end{center}
+\end{frame}
+
+\end{document}

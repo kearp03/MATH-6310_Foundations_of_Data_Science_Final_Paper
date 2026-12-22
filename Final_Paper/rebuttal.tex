@@ -1,0 +1,44 @@
+\documentclass{amsart}
+\usepackage{graphicx} 
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{float}% Required for inserting images
+\usepackage{epsfig}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{nicematrix}
+\usepackage[boxed, vlined]{algorithm2e}
+
+\title{Rebuttal to Referee Comments}
+\author{David Cruz, Kyle Earp, Dave Park}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Overall Impression}
+
+We appreciate your review and critique on the paper submitted. See below for responses to your comments.
+
+\section{Technical Content}
+
+\begin{enumerate}
+    \item A brief relation on the equivalence of our Frontal Slice SVD and $\star_M$-product SVD where $M$ is the identity matrix was added.
+    \item The formula for calculated the relative size in Tables 1 and 2 are now defined in the main body of the text.
+    \item The purpose of the pseudocode was made more clear with the implementation and optimizations discussed within the text. Additionally, there is mention of the link to the GitHub in the passage.
+    \item A discussion on the quasi-optimality of the HOSVD compared to the SVD was added to the Problem Formulation.
+    \item While it is true that the frontal slice SVD is less constrained than the HOSVD because one can truncate each slice at a different level while the HOSVD treats all faces jointly, in our numerical experiment we did not truncate the frontal slice SVDs at different ranks. In order to obtain results without overly complicating our analysis, choose to make this simplifying assumption. Further work could be done to analyze the compression achieved by frontal slice SVD when each face is allowed to be truncated at different low ranks in order to stay within a specified error. 
+\end{enumerate}
+
+\section{Writing}
+
+\begin{enumerate}
+    \item Informal portions and typos have been corrected.
+    \item References to figure numbers have been restored in relevant sentences.
+    \item Redundant figures and tables have been removed from the results section. We included a description in the text that the results hold across all datasets.
+\end{enumerate}
+
+\end{document}

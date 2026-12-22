@@ -4,3 +4,14 @@ SMAP-HB_surface-soil-moisture_30m_daily_netcdf/*.nc
 *.pkl
 *.json
 *.pyc
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.nav
+*.snm
+*.toc
